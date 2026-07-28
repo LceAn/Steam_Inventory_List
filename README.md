@@ -1,4 +1,6 @@
 # Steam_Inventory_List
+
+> 用于获取steam用户相关的游戏列表
 用于获取steam用户相关的游戏列表
 
 这是一个通过浏览器控制台和Python脚本，将您的Steam游戏库完整信息导出为详细CSV表格文件的工具集。
@@ -233,3 +235,31 @@
 ### 步骤四：完成！
 
 脚本运行成功后，您的文件夹中会出现一个名为 `steam_games_full_details_chinese.csv` 的文件。您可以使用Microsoft Excel, Google Sheets, Apple Numbers等任意表格软件打开它，查看您已导出的完整游戏库信息。
+
+---
+
+## 仓库结构
+
+- `README.md`
+- `convert.py`
+- `get_steam_games.py`
+- `index.html`
+- `steam_games.csv`
+- `steam_games_details.csv`
+- `steam_games_full_ch.csv`
+- `steam_games_full_details_chinese.csv`
+- `控制台.js`
+
+<!-- repo-readme-standard:v1 -->
+## 仓库维护信息
+
+- 项目类型：其他
+- 当前状态：待复盘
+- 可见性：public
+- 维护节奏：按需要复盘
+- 相关仓库：无已确认的重复仓库关系；如需合并请先核对功能边界。
+- 维护边界：普通文档和代码更新可直接提交；归档、删除、历史重写或强制推送需单独确认。
+
+## 许可
+
+当前仓库未检测到根目录 `LICENSE`；使用或再分发前请先确认来源与许可边界。
