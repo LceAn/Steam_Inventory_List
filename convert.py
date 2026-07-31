@@ -1,10 +1,10 @@
+import argparse
 import csv
 import re
 from bs4 import BeautifulSoup
 
-# --- 配置 ---
-INPUT_HTML_FILE = 'index.html'
-OUTPUT_CSV_FILE = 'steam_games_full_details_chinese.csv' # 新文件名，防止覆盖
+DEFAULT_INPUT = 'index.html'
+DEFAULT_OUTPUT = 'steam_games_full_details_chinese.csv'
 
 def parse_game_data(html_content):
     """
@@ -117,15 +117,19 @@ def save_to_csv(data, filename):
     print("表格已包含所有提取的信息，并使用了中文列名。")
 
 def main():
+    parser = argparse.ArgumentParser(description="将 Steam 游戏库 HTML 转换为 CSV。")
+    parser.add_argument("input", nargs="?", default=DEFAULT_INPUT, help="输入 HTML 文件")
+    parser.add_argument("-o", "--output", default=DEFAULT_OUTPUT, help="输出 CSV 文件")
+    args = parser.parse_args()
     try:
-        with open(INPUT_HTML_FILE, 'r', encoding='utf-8') as f:
+        with open(args.input, 'r', encoding='utf-8') as f:
             html_content = f.read()
     except FileNotFoundError:
-        print(f"❌ 错误: 输入文件 '{INPUT_HTML_FILE}' 未找到。")
+        print(f"❌ 错误: 输入文件 '{args.input}' 未找到。")
         return
     
     parsed_data = parse_game_data(html_content)
-    save_to_csv(parsed_data, OUTPUT_CSV_FILE)
+    save_to_csv(parsed_data, args.output)
 
 if __name__ == '__main__':
     main()

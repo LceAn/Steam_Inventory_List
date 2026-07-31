@@ -1,10 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-import re
 import json
 import requests
 import argparse
+
+
+GAMES_MARKER = "oGamesListPage.SetGames("
+
+
+def parse_games_from_html(html: str):
+    """Extract the SetGames JSON argument without relying on a greedy regex."""
+    marker_index = html.find(GAMES_MARKER)
+    if marker_index == -1:
+        raise ValueError("未能在页面上找到游戏数据")
+
+    payload = html[marker_index + len(GAMES_MARKER):].lstrip()
+    try:
+        games, _ = json.JSONDecoder().raw_decode(payload)
+    except json.JSONDecodeError as error:
+        raise ValueError("Steam 游戏数据不是有效 JSON") from error
+    if not isinstance(games, list):
+        raise ValueError("Steam 游戏数据格式异常")
+    return games
 
 def get_games_list(profile_url: str):
     """
@@ -28,24 +46,11 @@ def get_games_list(profile_url: str):
         print(f"❌ 获取URL时发生错误: {e}")
         return None
 
-    # --- 这里是关键的修订部分 ---
-    # 旧的、已失效的正则表达式
-    # match = re.search(r"var g_rgGames\s*=\s*(\[.*\]);", response.text)
-    
-    # 新的、有效的正则表达式，用于匹配Steam新的数据结构
-    match = re.search(r"oGamesListPage\.SetGames\(\s*(\[.*\])\s*\);", response.text)
-    
-    if not match:
-        print("❌ 错误: 未能在页面上找到游戏数据。")
-        print("请确认您的个人资料是公开的，并且URL正确无误。这也有可能是Steam再次更新了页面代码。")
-        return None
-        
-    # 4. 解析JSON数据
     try:
-        # group(1) 获取的是正则表达式中第一个括号 () 里的内容
-        games_data = json.loads(match.group(1))
-    except json.JSONDecodeError:
-        print("❌ 错误: 解析游戏数据失败。")
+        games_data = parse_games_from_html(response.text)
+    except ValueError as error:
+        print(f"❌ 错误: {error}。")
+        print("请确认个人资料公开且 URL 正确；Steam 页面结构也可能已更新。")
         return None
 
     # 5. 提取我们需要的信息并排序

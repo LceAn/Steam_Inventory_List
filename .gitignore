@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+._*
+
+# Generated exports. Existing tracked samples remain available.
+steam_games*.csv
