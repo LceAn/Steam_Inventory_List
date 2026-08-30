@@ -62,3 +62,10 @@ python -m unittest discover -s tests -v
 - 相关仓库：未发现功能相同、可直接合并的仓库
 - 许可：当前仓库没有根目录 `LICENSE`，再分发前需先确认许可边界
 - 维护边界：CSV 样例可能包含个人游戏数据，公开前应复核；归档、删除或历史重写需单独确认
+
+---
+
+## 文档
+
+- [CHANGELOG.md](CHANGELOG.md) — 更新日志
+- [ROADMAP.md](ROADMAP.md) — 未来更新计划
