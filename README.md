@@ -1,15 +1,27 @@
 # Steam Inventory List
 
-一组用于导出和整理公开 Steam 游戏库的 Python 脚本。可以直接从个人资料页面读取游戏列表，也可以把保存的游戏库 HTML 转换成详细 CSV。
+> Export and organize a public Steam game library as CSV.
 
-## 功能
+[![CI](https://github.com/LceAn/Steam_Inventory_List/actions/workflows/test.yml/badge.svg)](https://github.com/LceAn/Steam_Inventory_List/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab.svg)
 
-- 从公开 Steam 个人资料提取游戏名称、App ID 和游玩时长
-- 从本地 HTML 提取成就、商店链接和图片链接
-- 输出带中文表头的 UTF-8 CSV
-- 保留现有 CSV 作为历史样例，新生成文件默认被忽略
+English · [简体中文](README.zh-CN.md)
 
-## 安装
+Two small Python scripts for turning a public Steam profile into structured data. `get_steam_games.py` reads the "all games" page of a profile and prints every game with its App ID and total playtime, sorted by hours. `convert.py` parses a saved copy of the Steam library page and writes achievements, links and image URLs to a CSV file.
+
+## Features
+
+- Read game name, App ID and playtime hours from a public profile (`/games/?tab=all`), sorted by playtime in descending order.
+- Parse the `oGamesListPage.SetGames(...)` payload with `json.JSONDecoder.raw_decode`, so brackets in game names or unrelated arrays on the page do not break parsing.
+- Convert a saved library page to CSV with App ID, title, hours, achievements unlocked and total, completion percentage, original playtime text, store link, achievement link, header image URL and library image URL.
+- Write CSV as UTF-8 with BOM (`utf-8-sig`), so Chinese headers and titles open correctly in Excel.
+- Skip an entry that fails to parse with a warning instead of aborting the whole export.
+- Include a saved library page (`index.html`) and four sample exports for reference; newly generated `steam_games*.csv` files are git-ignored.
+
+## Quick Start
+
+Requires Python 3.11 (the version used in CI) and the packages in `requirements.txt` (`beautifulsoup4>=4.12,<5`, `requests>=2.31,<3`).
 
 ```bash
 git clone https://github.com/LceAn/Steam_Inventory_List.git
@@ -19,53 +31,83 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## 从公开资料读取
+## Usage
+
+### Read a public profile
 
 ```bash
 python get_steam_games.py https://steamcommunity.com/id/your_id/
 ```
 
-个人资料和游戏详情必须设为公开。脚本使用 JSON 解码器读取 `SetGames` 参数，避免页面中其他数组或游戏名称内的括号干扰解析。
+- `profile_url` (required, positional): full URL of a public Steam Community profile. A trailing `/` is optional; the script requests `<profile_url>/games/?tab=all`.
+- Both the profile and its game details must be public. The request sends a desktop browser User-Agent and uses a 15-second timeout.
+- Results are printed to the console: game name, playtime in hours and the number of games found. No file is written.
 
-## HTML 转 CSV
+If the page does not contain the `oGamesListPage.SetGames(` marker, the script reports that no game data was found. This usually means the profile is not public, the URL is wrong, or Steam has changed the page structure.
 
-先将游戏库页面保存为 HTML，然后运行：
+### Convert a saved page to CSV
+
+1. Open the game list on Steam, save the page as HTML and use that file as input. The `index.html` in this repository is a sample of such a saved page.
+2. Run:
 
 ```bash
 python convert.py index.html -o steam_games_full_details_chinese.csv
 ```
 
-Steam 的页面类名可能调整。如果脚本提示没有找到游戏条目，需要根据最新页面结构更新 `convert.py` 中的选择器。
+| Argument | Default | Description |
+| --- | --- | --- |
+| `input` | `index.html` | Positional; input HTML file |
+| `-o`, `--output` | `steam_games_full_details_chinese.csv` | Path of the CSV file to write |
 
-## 验证
+Rows are sorted by playtime in descending order. Columns (headers are written in Chinese):
+
+| Column | Content |
+| --- | --- |
+| `App ID` | Steam app ID, parsed from the store link, or `N/A` |
+| `游戏名称` | Game title |
+| `游戏时长 (小时)` | Playtime in hours, parsed from the playtime text |
+| `已解锁成就` | Unlocked achievements |
+| `总成就数` | Total achievements |
+| `成就完成度` | Completion percentage read from the progress bar `--percent` style |
+| `原始时长文本` | Original playtime string from the page |
+| `商店链接` | Store page URL |
+| `成就链接` | Achievements page URL |
+| `头部图片链接` | Header image URL |
+| `库图片链接` | Library cover image URL |
+
+Missing fields are written as `N/A` or `0.0`. If no game rows are found, the script prints an error and writes no file. Steam changes its CSS class names from time to time; when that happens, update the class selectors in `convert.py`. Console output and CSV headers are in Chinese.
+
+## Project Structure
+
+```
+Steam_Inventory_List/
+├── get_steam_games.py      # read a public profile and print the game list
+├── convert.py              # convert saved library HTML to CSV
+├── index.html              # sample saved library page
+├── 控制台.js                # early browser-console helper for copying the list DOM
+├── steam_games*.csv        # tracked sample exports
+├── tests/                  # unittest suite
+├── requirements.txt
+├── CHANGELOG.md
+└── ROADMAP.md
+```
+
+The tracked `steam_games*.csv` files are exports from the author's own library; treat them as format examples.
+
+## Testing
 
 ```bash
 python -m compileall -q get_steam_games.py convert.py tests
 python -m unittest discover -s tests -v
 ```
 
-## 文件说明
+The unit tests cover JSON extraction from a sample `SetGames` script block and parsing of a minimal game row. CI runs the same commands on Python 3.11.
 
-- `get_steam_games.py`：在线游戏列表读取
-- `convert.py`：本地 HTML 到 CSV 的转换器
-- `index.html`：保存的页面样例
-- `steam_games*.csv`：历史导出样例
-- `控制台.js`：早期浏览器控制台辅助脚本
+## Documentation
 
-<!-- repo-readme-standard:v1 -->
-## 仓库维护信息
+- [CHANGELOG.md](CHANGELOG.md) — release history
+- [ROADMAP.md](ROADMAP.md) — planned changes
 
-- 项目类型：数据导出工具
-- 当前状态：维护中
-- 可见性：public
-- 维护节奏：Steam 页面结构变化时更新解析器
-- 相关仓库：未发现功能相同、可直接合并的仓库
-- 许可：当前仓库没有根目录 `LICENSE`，再分发前需先确认许可边界
-- 维护边界：CSV 样例可能包含个人游戏数据，公开前应复核；归档、删除或历史重写需单独确认
+## License
 
----
-
-## 文档
-
-- [CHANGELOG.md](CHANGELOG.md) — 更新日志
-- [ROADMAP.md](ROADMAP.md) — 未来更新计划
+MIT — see [LICENSE](LICENSE).
