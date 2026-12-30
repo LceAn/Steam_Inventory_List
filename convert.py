@@ -6,6 +6,16 @@ from bs4 import BeautifulSoup
 DEFAULT_INPUT = 'index.html'
 DEFAULT_OUTPUT = 'steam_games_full_details_chinese.csv'
 
+# Steam 页面改版时，先检查游戏行，再核对各字段的类名。
+GAME_ROW_CLASS = '_2-pQFn1G7dZ7667rrakcU3'
+TITLE_CLASS = '_22awlPiAoaZjQMqxJhp-KP'
+PLAYTIME_CLASS = '_26nl3MClDebGDV7duYjZVn'
+ACHIEVEMENTS_CLASS = '_1YRRMk6X7vrOL-02K-q1pf'
+STORE_CLASS = '_1bAC6eBHy0MpRWrwTkgT9o'
+ACHIEVEMENT_LINK_CLASS = '_3eZMLQT-bjZ0EhBSvQlDQ0'
+PROGRESS_CLASS = '_3szjUMH5QeRwtXAsLRcWt9'
+
+
 def parse_game_data(html_content):
     """
     解析HTML，提取所有可用的详细信息，包括链接和图片地址。
@@ -13,7 +23,7 @@ def parse_game_data(html_content):
     soup = BeautifulSoup(html_content, 'html.parser')
     games_data = []
 
-    game_rows = soup.find_all('div', class_='_2-pQFn1G7dZ7667rrakcU3')
+    game_rows = soup.find_all('div', class_=GAME_ROW_CLASS)
 
     if not game_rows:
         print("❌ 错误: 未能找到任何游戏条目。请检查HTML文件结构。")
@@ -30,31 +40,33 @@ def parse_game_data(html_content):
                 return element.text.strip() if element else 'N/A'
 
             def find_attr(tag, class_name, attr):
-                element = row.find(tag, class_=class_name)
+                element = row.find(tag, class_=class_name) if class_name else row.find(tag, attrs={attr: True})
                 return element.get(attr, 'N/A') if element else 'N/A'
 
             # 提取数据
-            name = find_text('a', '_22awlPiAoaZjQMqxJhp-KP')
+            name = find_text('a', TITLE_CLASS)
             
-            full_playtime_text = find_text('span', '_26nl3MClDebGDV7duYjZVn')
+            full_playtime_text = find_text('span', PLAYTIME_CLASS)
             match_hours = re.search(r'[\d,]+\.?\d*', full_playtime_text.replace(',', ''))
             hours = float(match_hours.group(0)) if match_hours else 0.0
 
-            achievement_text = find_text('span', '_1YRRMk6X7vrOL-02K-q1pf')
+            achievement_text = find_text('span', ACHIEVEMENTS_CLASS)
             achievements_unlocked, achievements_total = ('0', '0')
-            if '/' in achievement_text:
-                achievements_unlocked, achievements_total = achievement_text.split('/')
+            counts = re.search(r'(\d+)\s*/\s*(\d+)', achievement_text)
+            if counts:
+                achievements_unlocked, achievements_total = counts.groups()
 
-            store_link = find_attr('a', '_1bAC6eBHy0MpRWrwTkgT9o', 'href')
-            app_id = re.search(r'/app/(\d+)', store_link).group(1) if '/app/' in store_link else 'N/A'
+            store_link = find_attr('a', STORE_CLASS, 'href')
+            match_app = re.search(r'/app/(\d+)(?:[/?#]|$)', store_link)
+            app_id = match_app.group(1) if match_app else 'N/A'
 
-            achievement_link = find_attr('a', '_3eZMLQT-bjZ0EhBSvQlDQ0', 'href')
+            achievement_link = find_attr('a', ACHIEVEMENT_LINK_CLASS, 'href')
             
             header_image_url = find_attr('img', '', 'src') # img标签没有特定class
             library_image_url = find_attr('source', '', 'srcset') # source标签没有特定class
 
             # 提取成就完成度百分比
-            percent_div = row.find('div', class_='_3szjUMH5QeRwtXAsLRcWt9')
+            percent_div = row.find('div', class_=PROGRESS_CLASS)
             achievement_percent = '0.0'
             if percent_div and percent_div.get('style'):
                 style_text = percent_div['style']
@@ -124,12 +136,14 @@ def main():
     try:
         with open(args.input, 'r', encoding='utf-8') as f:
             html_content = f.read()
-    except FileNotFoundError:
-        print(f"❌ 错误: 输入文件 '{args.input}' 未找到。")
-        return
-    
+    except (OSError, UnicodeError) as error:
+        parser.exit(1, f"读取输入文件失败: {error}\n")
+
     parsed_data = parse_game_data(html_content)
+    if not parsed_data:
+        parser.exit(1, "未提取到游戏，保留已有 CSV。\n")
     save_to_csv(parsed_data, args.output)
+
 
 if __name__ == '__main__':
     main()

@@ -10,6 +10,8 @@ English · [简体中文](README.zh-CN.md)
 
 Two small Python scripts for turning a public Steam profile into structured data. `get_steam_games.py` reads the "all games" page of a profile and prints every game with its App ID and total playtime, sorted by hours. `convert.py` parses a saved copy of the Steam library page and writes achievements, links and image URLs to a CSV file.
 
+If `convert.py` exits with code 1, confirm that the input is readable UTF-8 and contains game rows after the page finishes loading. Check `GAME_ROW_CLASS` first, then compare the field classes at the top of the script. An empty extraction leaves the existing CSV intact.
+
 ## Features
 
 - Read game name, App ID and playtime hours from a public profile (`/games/?tab=all`), sorted by playtime in descending order.
