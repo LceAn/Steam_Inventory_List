@@ -1,5 +1,7 @@
 import argparse
 import csv
+from pathlib import Path
+import library_export as library
 import re
 from bs4 import BeautifulSoup
 
@@ -26,7 +28,8 @@ def parse_game_data(html_content):
     game_rows = soup.find_all('div', class_=GAME_ROW_CLASS)
 
     if not game_rows:
-        print("❌ 错误: 未能找到任何游戏条目。请检查HTML文件结构。")
+        if library.GAMES_MARKER in html_content:
+            return list(library.from_payload(html_content))
         return []
 
     print(f"✅ 找到 {len(game_rows)} 个游戏条目，正在进行全量信息提取...")
@@ -47,8 +50,7 @@ def parse_game_data(html_content):
             name = find_text('a', TITLE_CLASS)
             
             full_playtime_text = find_text('span', PLAYTIME_CLASS)
-            match_hours = re.search(r'[\d,]+\.?\d*', full_playtime_text.replace(',', ''))
-            hours = float(match_hours.group(0)) if match_hours else 0.0
+            hours = library.playtime(full_playtime_text)
 
             achievement_text = find_text('span', ACHIEVEMENTS_CLASS)
             achievements_unlocked, achievements_total = ('0', '0')
@@ -92,58 +94,29 @@ def parse_game_data(html_content):
 
     return games_data
 
+
 def save_to_csv(data, filename):
-    """将全量数据使用中文表头保存到CSV文件。"""
-    if not data:
-        print("没有可供保存的数据。")
-        return
+    if data:
+        library.export(library.select(data), filename)
 
-    data.sort(key=lambda x: x['hours'], reverse=True)
 
-    # 英文键名 -> 中文表头 的映射
-    headers = {
-        'app_id': 'App ID',
-        'title': '游戏名称',
-        'hours': '游戏时长 (小时)',
-        'achievements_unlocked': '已解锁成就',
-        'achievements_total': '总成就数',
-        'achievement_percent': '成就完成度',
-        'full_playtime_text': '原始时长文本',
-        'store_link': '商店链接',
-        'achievement_link': '成就链接',
-        'header_image_url': '头部图片链接',
-        'library_image_url': '库图片链接',
-    }
-
-    with open(filename, 'w', newline='', encoding='utf-8-sig') as csvfile:
-        # 使用headers.keys()作为fieldnames来匹配字典，使用headers.values()作为要写入的表头
-        writer = csv.DictWriter(csvfile, fieldnames=headers.keys())
-        
-        # 写入中文表头
-        writer.writerow(headers)
-        
-        # 写入数据行
-        writer.writerows(data)
-
-    print(f"\n🎉 完美！您的全量数据已保存到 '{filename}'。")
-    print("表格已包含所有提取的信息，并使用了中文列名。")
-
-def main():
-    parser = argparse.ArgumentParser(description="将 Steam 游戏库 HTML 转换为 CSV。")
-    parser.add_argument("input", nargs="?", default=DEFAULT_INPUT, help="输入 HTML 文件")
-    parser.add_argument("-o", "--output", default=DEFAULT_OUTPUT, help="输出 CSV 文件")
-    args = parser.parse_args()
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="导出保存的 Steam 游戏页面。")
+    parser.add_argument("input", nargs="?", type=Path, default=Path(DEFAULT_INPUT))
+    library.add_options(parser)
+    args = parser.parse_args(argv)
+    output = args.output or Path(DEFAULT_OUTPUT).with_suffix("." + args.format)
     try:
-        with open(args.input, 'r', encoding='utf-8') as f:
-            html_content = f.read()
-    except (OSError, UnicodeError) as error:
-        parser.exit(1, f"读取输入文件失败: {error}\n")
+        if (args.input.resolve() == output.resolve() or
+                (output.exists() and args.input.samefile(output))):
+            raise ValueError("输出文件不能覆盖输入页面。")
+        games = parse_game_data(args.input.read_text(encoding="utf-8-sig"))
+        rows = library.selected(games, args)
+        library.export(rows, output, fmt=args.format, language=args.language)
+    except (OSError, ValueError, csv.Error) as error:
+        parser.exit(1, f"导出失败: {error}\n")
+    print(f"读取 {len(games)} 条，去重和筛选后导出 {len(rows)} 条至 {output}")
 
-    parsed_data = parse_game_data(html_content)
-    if not parsed_data:
-        parser.exit(1, "未提取到游戏，保留已有 CSV。\n")
-    save_to_csv(parsed_data, args.output)
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

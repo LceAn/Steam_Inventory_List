@@ -12,6 +12,12 @@ Two small Python scripts for turning a public Steam profile into structured data
 
 If `convert.py` exits with code 1, confirm that the input is readable UTF-8 and contains game rows after the page finishes loading. Check `GAME_ROW_CLASS` first, then compare the field classes at the top of the script. An empty extraction leaves the existing CSV intact.
 
+## Export and compare libraries
+
+Both commands accept `--min-hours 2 --language en -o library.csv` or `--format json -o library.json`. For example, run `python convert.py index.html --format json -o library.json` to export the included snapshot. The saved-page reader also recognizes embedded `SetGames` data. The online entry point still prints results by default.
+
+Rows with the same App ID retain the longest playtime. Missing IDs remain separate. `--exclude-free` only removes explicit `is_free: true` records. Unknown prices are retained. CSV protects formula-like cells by prefixing an apostrophe. JSON preserves the original titles. Files are replaced after a successful write and empty results leave the old file untouched.
+
 ## Features
 
 - Read game name, App ID and playtime hours from a public profile (`/games/?tab=all`), sorted by playtime in descending order.
@@ -43,7 +49,7 @@ python get_steam_games.py https://steamcommunity.com/id/your_id/
 
 - `profile_url` (required, positional): full URL of a public Steam Community profile. A trailing `/` is optional; the script requests `<profile_url>/games/?tab=all`.
 - Both the profile and its game details must be public. The request sends a desktop browser User-Agent and uses a 15-second timeout.
-- Results are printed to the console: game name, playtime in hours and the number of games found. No file is written.
+- The default console view includes App ID, title, hours and the game count. Pass `-o` to save the result.
 
 If the page does not contain the `oGamesListPage.SetGames(` marker, the script reports that no game data was found. This usually means the profile is not public, the URL is wrong, or Steam has changed the page structure.
 
@@ -77,7 +83,7 @@ Rows are sorted by playtime in descending order. Columns (headers are written in
 | `头部图片链接` | Header image URL |
 | `库图片链接` | Library cover image URL |
 
-Missing fields are written as `N/A` or `0.0`. If no game rows are found, the script prints an error and writes no file. Steam changes its CSS class names from time to time; when that happens, update the class selectors in `convert.py`. Console output and CSV headers are in Chinese.
+Missing fields are written as `N/A` or `0.0`. If no game rows are found, the script prints an error and writes no file. Steam changes its CSS class names from time to time; when that happens, update the class selectors in `convert.py`. Console messages and the default CSV headers are in Chinese.
 
 ## Project Structure
 

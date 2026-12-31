@@ -12,6 +12,12 @@
 
 `convert.py` 退出码为 1 时，检查输入是否为可读的 UTF-8 文件，保存前是否已经加载游戏列表。先核对 `GAME_ROW_CLASS`，再核对脚本顶部的字段类名。没有识别到游戏时会保留原 CSV。
 
+## 两种入口共用导出选项
+
+两种命令都接受 `--min-hours 2 --language en -o library.csv` 或 `--format json -o library.json`。例如运行 `python convert.py index.html --format json -o library.json` 可导出仓库样例。离线页中找不到游戏行时，会再检查内嵌的 `SetGames` 数据。在线入口默认仍输出到控制台。
+
+按 App ID 去重，保留时长最长的记录，缺少 ID 的游戏分开保留。`--exclude-free` 仅移除明确标记 `is_free: true` 的条目，未知价格继续保留。CSV 会为可能被表格软件识别为公式的文本加单引号，JSON 保留原始名称。完整写入后再替换文件，空结果保留原文件。
+
 ## 功能特性
 
 - 从公开个人资料（`/games/?tab=all`）读取游戏名称、App ID 和游玩时长，并按游玩时长降序排列。
@@ -43,7 +49,7 @@ python get_steam_games.py https://steamcommunity.com/id/your_id/
 
 - `profile_url`（必填，位置参数）：公开 Steam 社区个人资料的完整 URL。末尾的 `/` 可省略，脚本实际请求的是 `<profile_url>/games/?tab=all`。
 - 个人资料和游戏详情都必须设为公开。请求使用桌面浏览器 User-Agent，超时时间为 15 秒。
-- 结果只打印到控制台：游戏名称、游玩小时数和找到的游戏数量，不写入文件。
+- 默认在控制台打印名称、App ID、游玩小时数和总数。传入 `-o` 可保存到文件。
 
 如果页面中没有 `oGamesListPage.SetGames(` 标记，脚本会提示未找到游戏数据。常见原因是资料未公开、URL 有误，或者 Steam 调整了页面结构。
 
